@@ -5,7 +5,7 @@ pipeline {
     stages {
         stage('Checkout') {
             steps {
-                echo 'Recuperation du code source'
+                echo 'Recuperation du code source , Test Webhook GitHub'
                 checkout scm
             }
         }
