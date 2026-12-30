@@ -1,11 +1,13 @@
-
-pandas
-numpy
-scikit-learn
+# Dépendances du projet — Python 3.11
+pandas==2.2.3
+numpy==1.26.4
+scikit-learn==1.8.0
 matplotlib
 seaborn
 jupyter
-joblib
+joblib==1.4.2
 ucimlrepo
-fastapi
-uvicorn
+mlflow==3.17.1
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+pydantic==2.10.4

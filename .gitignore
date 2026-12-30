@@ -1,9 +1,17 @@
-venv/
-.venv/
+# Python
 __pycache__/
-*.pyc
+*.py[cod]
+.pytest_cache/
 .ipynb_checkpoints/
+.venv/
+venv/
+.env
+*.egg-info/
+# MLflow local state / generated models
 mlruns/
 mlflow.db
-.env
+*.db
+# Editors / OS
 .DS_Store
+.vscode/
+.idea/
