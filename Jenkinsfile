@@ -10,6 +10,8 @@ pipeline {
         IMAGE_NAME = 'heart-disease-api'
         MLFLOW_TRACKING_URI = 'sqlite:///mlflow.db'
         PYTHON_IMAGE = 'python:3.11-slim'
+        JENKINS_VOLUME = 'jenkins_jenkins-data'
+        PROJECT_DIR = '/jenkins_home/workspace/Heart Disease CI-CD'
     }
 
     stages {
@@ -25,8 +27,8 @@ pipeline {
                     docker run --rm \
                       --user "$(id -u):$(id -g)" \
                       -e HOME=/tmp \
-                      -v "$WORKSPACE:/workspace" \
-                      -w /workspace \
+                      -v "$JENKINS_VOLUME:/jenkins_home" \
+                      -w "$PROJECT_DIR" \
                       "$PYTHON_IMAGE" \
                       sh -c "python -m venv venv && venv/bin/python -m pip install --upgrade pip && venv/bin/python -m pip install -r requirements-dev.txt"
                 '''
@@ -39,8 +41,8 @@ pipeline {
                     docker run --rm \
                       --user "$(id -u):$(id -g)" \
                       -e HOME=/tmp \
-                      -v "$WORKSPACE:/workspace" \
-                      -w /workspace \
+                      -v "$JENKINS_VOLUME:/jenkins_home" \
+                      -w "$PROJECT_DIR" \
                       -e MLFLOW_TRACKING_URI="$MLFLOW_TRACKING_URI" \
                       "$PYTHON_IMAGE" \
                       venv/bin/python -m ci.entrainer_ci
@@ -54,8 +56,8 @@ pipeline {
                     docker run --rm \
                       --user "$(id -u):$(id -g)" \
                       -e HOME=/tmp \
-                      -v "$WORKSPACE:/workspace" \
-                      -w /workspace \
+                      -v "$JENKINS_VOLUME:/jenkins_home" \
+                      -w "$PROJECT_DIR" \
                       "$PYTHON_IMAGE" \
                       venv/bin/python -m pytest tests/ -v --junitxml=rapport.xml
                 '''
