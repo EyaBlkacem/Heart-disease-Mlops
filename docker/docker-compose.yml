@@ -1,3 +1,4 @@
+
 services:
   mlflow:
     image: ghcr.io/mlflow/mlflow:v3.17.1
@@ -23,8 +24,7 @@ services:
     ports:
       - "8000:8000"
     environment:
-      MLFLOW_TRACKING_URI: http://mlflow:5000
-      MODEL_URI: models:/HeartDiseaseModel@champion
+      MODEL_PATH: /app/api/model/model.joblib
     depends_on:
       mlflow:
         condition: service_healthy
