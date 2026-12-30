@@ -1,3 +1,4 @@
+
 pipeline {
     agent any
 
@@ -22,10 +23,12 @@ pipeline {
             steps {
                 sh '''
                     docker run --rm \
+                      --user "$(id -u):$(id -g)" \
+                      -e HOME=/tmp \
                       -v "$WORKSPACE:/workspace" \
                       -w /workspace \
                       "$PYTHON_IMAGE" \
-                      sh -c "python -m venv .venv && .venv/bin/pip install --upgrade pip && .venv/bin/pip install -r requirements-dev.txt"
+                      sh -c "python -m venv venv && venv/bin/python -m pip install --upgrade pip && venv/bin/python -m pip install -r requirements-dev.txt"
                 '''
             }
         }
@@ -34,11 +37,13 @@ pipeline {
             steps {
                 sh '''
                     docker run --rm \
+                      --user "$(id -u):$(id -g)" \
+                      -e HOME=/tmp \
                       -v "$WORKSPACE:/workspace" \
                       -w /workspace \
                       -e MLFLOW_TRACKING_URI="$MLFLOW_TRACKING_URI" \
                       "$PYTHON_IMAGE" \
-                      .venv/bin/python -m ci.entrainer_ci
+                      venv/bin/python -m ci.entrainer_ci
                 '''
             }
         }
@@ -47,15 +52,17 @@ pipeline {
             steps {
                 sh '''
                     docker run --rm \
+                      --user "$(id -u):$(id -g)" \
+                      -e HOME=/tmp \
                       -v "$WORKSPACE:/workspace" \
                       -w /workspace \
                       "$PYTHON_IMAGE" \
-                      .venv/bin/python -m pytest tests/ -v --junitxml=rapport.xml
+                      venv/bin/python -m pytest tests/ -v --junitxml=rapport.xml
                 '''
             }
             post {
                 always {
-                    junit 'rapport.xml'
+                    junit allowEmptyResults: true, testResults: 'rapport.xml'
                 }
             }
         }
