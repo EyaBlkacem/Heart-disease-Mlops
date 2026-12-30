@@ -8,6 +8,7 @@ pipeline {
     environment {
         IMAGE_NAME = 'heart-disease-api'
         MLFLOW_TRACKING_URI = 'sqlite:///mlflow.db'
+        PYTHON_IMAGE = 'python:3.11-slim'
     }
 
     stages {
@@ -20,22 +21,37 @@ pipeline {
         stage('Install dependencies') {
             steps {
                 sh '''
-                    python3 -m venv .venv
-                    .venv/bin/python -m pip install --upgrade pip
-                    .venv/bin/pip install -r requirements-dev.txt
+                    docker run --rm \
+                      -v "$WORKSPACE:/workspace" \
+                      -w /workspace \
+                      "$PYTHON_IMAGE" \
+                      sh -c "python -m venv .venv && .venv/bin/pip install --upgrade pip && .venv/bin/pip install -r requirements-dev.txt"
                 '''
             }
         }
 
         stage('Train and register') {
             steps {
-                sh '.venv/bin/python -m ci.entrainer_ci'
+                sh '''
+                    docker run --rm \
+                      -v "$WORKSPACE:/workspace" \
+                      -w /workspace \
+                      -e MLFLOW_TRACKING_URI="$MLFLOW_TRACKING_URI" \
+                      "$PYTHON_IMAGE" \
+                      .venv/bin/python -m ci.entrainer_ci
+                '''
             }
         }
 
         stage('Tests') {
             steps {
-                sh '.venv/bin/python -m pytest tests/ -v --junitxml=rapport.xml'
+                sh '''
+                    docker run --rm \
+                      -v "$WORKSPACE:/workspace" \
+                      -w /workspace \
+                      "$PYTHON_IMAGE" \
+                      .venv/bin/python -m pytest tests/ -v --junitxml=rapport.xml
+                '''
             }
             post {
                 always {
@@ -46,7 +62,10 @@ pipeline {
 
         stage('Build Docker image') {
             steps {
-                sh 'docker build -f docker/Dockerfile -t "$IMAGE_NAME:$BUILD_NUMBER" .'
+                sh '''
+                    docker build -f docker/Dockerfile \
+                      -t "$IMAGE_NAME:$BUILD_NUMBER" .
+                '''
             }
         }
 
@@ -61,9 +80,12 @@ pipeline {
                     passwordVariable: 'GH_TOKEN'
                 )]) {
                     sh '''
-                        echo "$GH_TOKEN" | docker login ghcr.io -u "$GH_USER" --password-stdin
+                        echo "$GH_TOKEN" | docker login ghcr.io \
+                          -u "$GH_USER" --password-stdin
+
                         OWNER=$(echo "$GH_USER" | tr '[:upper:]' '[:lower:]')
                         IMAGE="ghcr.io/$OWNER/heart-disease-mlops:jenkins-$BUILD_NUMBER"
+
                         docker tag "$IMAGE_NAME:$BUILD_NUMBER" "$IMAGE"
                         docker push "$IMAGE"
                     '''
